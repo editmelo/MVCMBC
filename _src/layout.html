@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESC}}">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESC}}">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#9b000c">
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="index.html" aria-label="Mt. Vernon Community Missionary Baptist Church, home">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="19" r="9.5" fill="#FFCC73"/><path d="M1 45 24 12l23 33Z" fill="#9b000c"/><path d="M24 12 12.5 28.5 18 26l6 4 6-4 5.5 2.5Z" fill="#fff" opacity=".9"/></svg>
+      <span class="brand-name"><strong>Mt. Vernon</strong><small>Community Missionary Baptist Church</small></span>
+    </a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <ul>
+        <li><a href="index.html"{{CUR_home}}>Home</a></li>
+        <li class="has-menu">
+          <button class="menu-btn" aria-expanded="false"{{CURB_about}}>About <svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+          <ul class="submenu">
+            <li><a href="our-story.html">Our Story</a></li>
+            <li><a href="our-story.html#leadership">Our Pastors</a></li>
+            <li><a href="beliefs.html">What We Believe</a></li>
+          </ul>
+        </li>
+        <li class="has-menu">
+          <button class="menu-btn" aria-expanded="false"{{CURB_connect}}>Connect <svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+          <ul class="submenu">
+            <li><a href="visit.html">Plan a Visit</a></li>
+            <li><a href="visit.html#card">Visitor Card</a></li>
+            <li><a href="gather.html">Weekly Schedule &amp; Events</a></li>
+            <li><a href="gather.html#announcements">Announcements</a></li>
+            <li><a href="gather.html#fasting">Prayer &amp; Fasting</a></li>
+          </ul>
+        </li>
+        <li class="has-menu">
+          <button class="menu-btn" aria-expanded="false"{{CURB_ministries}}>Ministries <svg viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+          <ul class="submenu">
+            <li><a href="ministries.html#reaching">Outreach &amp; Care</a></li>
+            <li><a href="ministries.html#growing">Youth, Family &amp; Fellowship</a></li>
+            <li><a href="ministries.html#serving">Worship &amp; Leadership</a></li>
+            <li><a href="ministries.html">All Ministries</a></li>
+          </ul>
+        </li>
+        <li><a href="https://mt-vernon-missionary-baptist-church.square.site/" target="_blank" rel="noopener">Give</a></li>
+        <li class="nav-cta"><a href="visit.html"{{CUR_visit}}>Plan a Visit</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+{{BODY}}
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <p class="footer-word"><span>Come up to</span> The Mount</p>
+      <div class="btn-row">
+        <a class="btn btn-white" href="visit.html">Plan a Visit</a>
+        <a class="btn btn-ghost" href="https://mt-vernon-missionary-baptist-church.square.site/" target="_blank" rel="noopener">Give Now</a>
+      </div>
+    </div>
+    <div class="footer-grid">
+      <div>
+        <h2>Mount Vernon Community Missionary Baptist Church</h2>
+        <address>709 North Belmont Avenue<br>Indianapolis, Indiana 46222<br><a href="tel:+13176364964">317-636-4964</a></address>
+      </div>
+      <div>
+        <h2>Gather</h2>
+        <ul>
+          <li>Sunday School, 9:00 AM</li>
+          <li>Worship, 10:00 AM</li>
+          <li>Bible Study, Wed 6:30 PM</li>
+          <li>Prayer on Zoom, Thu 6:30 PM</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Explore</h2>
+        <ul>
+          <li><a href="our-story.html">Our Story</a></li>
+          <li><a href="beliefs.html">What We Believe</a></li>
+          <li><a href="ministries.html">Ministries</a></li>
+          <li><a href="gather.html">Events &amp; Prayer</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Connect</h2>
+        <ul>
+          <li><a href="https://mt-vernon-missionary-baptist-church.square.site/" target="_blank" rel="noopener">Give online</a></li>
+          <li><a href="https://maps.google.com/?q=709+N+Belmont+Ave,+Indianapolis,+IN+46222" target="_blank" rel="noopener">Get directions</a></li>
+          <li><a href="tel:+13176364964">Call the church</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-base">
+      <span>&copy; <span data-year>2026</span> Mount Vernon Community Missionary Baptist Church</span>
+      <span>Standing on the Word since 1927</span>
+      <span>Designed by <a class="credit" href="https://www.editmelo.com/" target="_blank" rel="noopener">Edit Me Lo</a></span>
+    </div>
+  </div>
+</footer>
+
+<script src="js/updates.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>

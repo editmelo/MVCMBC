@@ -1,0 +1,198 @@
+/* ============================================================
+   SITE SETTINGS: edit these when the church has the links.
+   ------------------------------------------------------------
+   sermonYouTubeId: the ID of the latest sermon on YouTube
+     (the part after "v=" in a YouTube link). When set, the
+     "Worship With Us" section on the home page becomes
+     "Watch Latest Sermon" with the video embedded.
+
+   visitorCardEndpoint: where online visitor cards are sent.
+     Create a free form at formspree.io using the church's
+     email address and paste its endpoint here, for example
+     "https://formspree.io/f/abcdwxyz". Until it is set, the
+     form asks visitors to call the church instead.
+   ============================================================ */
+const MV = {
+  sermonYouTubeId: "",
+  sermonTitle: "",
+  youtubeChannelUrl: "",
+  visitorCardEndpoint: "",
+};
+
+// Mobile navigation + dropdown menus
+(function () {
+  const toggle = document.querySelector(".nav-toggle");
+  const nav = document.getElementById("site-nav");
+  if (!toggle || !nav) return;
+  const setNav = (open) => {
+    nav.classList.toggle("open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+    document.body.style.overflow = open ? "hidden" : "";
+  };
+  toggle.addEventListener("click", () => setNav(!nav.classList.contains("open")));
+  nav.addEventListener("click", (e) => { if (e.target.closest("a")) setNav(false); });
+
+  const menus = nav.querySelectorAll(".has-menu");
+  const closeAll = (except) => menus.forEach((m) => {
+    if (m === except) return;
+    m.classList.remove("open");
+    m.querySelector(".menu-btn").setAttribute("aria-expanded", "false");
+  });
+  menus.forEach((m) => {
+    const btn = m.querySelector(".menu-btn");
+    btn.addEventListener("click", () => {
+      const open = !m.classList.contains("open");
+      closeAll(m);
+      m.classList.toggle("open", open);
+      btn.setAttribute("aria-expanded", String(open));
+    });
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".has-menu")) closeAll(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeAll(); setNav(false); } });
+})();
+
+// Header shadow once the page scrolls
+(function () {
+  const header = document.querySelector(".site-header");
+  if (!header) return;
+  const onScroll = () => header.classList.toggle("scrolled", window.scrollY > 8);
+  onScroll();
+  window.addEventListener("scroll", onScroll, { passive: true });
+})();
+
+// Footer year
+document.querySelectorAll("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
+
+// Latest sermon (only when an ID is set above)
+(function () {
+  const frame = document.querySelector("[data-watch]");
+  if (!frame || !MV.sermonYouTubeId) return;
+  frame.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(MV.sermonYouTubeId)}" title="Latest sermon" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
+  const title = document.querySelector("[data-watch-title]");
+  if (title) title.innerHTML = "Watch <b>Latest Sermon</b>";
+  const meta = document.querySelector("[data-watch-meta]");
+  if (meta && MV.sermonTitle) meta.innerHTML = `Sermon: ${MV.sermonTitle}<span>Mt. Vernon Community M.B. Church</span>`;
+  const btn = document.querySelector("[data-watch-btn]");
+  if (btn && MV.youtubeChannelUrl) { btn.href = MV.youtubeChannelUrl; btn.textContent = "Watch More on YouTube"; }
+})();
+
+// "Next up" line, computed from the weekly schedule
+(function () {
+  const outs = document.querySelectorAll("[data-next]");
+  if (!outs.length) return;
+  const week = [
+    { day: 0, h: 9, m: 0, end: 55, name: "Sunday School", time: "9:00 AM" },
+    { day: 0, h: 10, m: 0, end: 90, name: "Sunday Worship", time: "10:00 AM" },
+    { day: 3, h: 18, m: 30, end: 30, name: "Bible Study", time: "6:30 PM" },
+    { day: 4, h: 18, m: 30, end: 15, name: "Prayer on Zoom", time: "6:30 PM" },
+  ];
+  const now = new Date();
+  let best = null;
+  for (const ev of week) {
+    for (let add = 0; add <= 7; add++) {
+      const d = new Date(now);
+      d.setDate(now.getDate() + add);
+      if (d.getDay() !== ev.day) continue;
+      d.setHours(ev.h, ev.m, 0, 0);
+      if (new Date(d.getTime() + ev.end * 60000) <= now) continue;
+      if (!best || d < best.start) best = { ...ev, start: d, live: d <= now };
+      break;
+    }
+  }
+  if (!best) return;
+  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const today = new Date(now); today.setHours(0, 0, 0, 0);
+  const that = new Date(best.start); that.setHours(0, 0, 0, 0);
+  const diff = Math.round((that - today) / 86400000);
+  const when = best.live ? "happening now" : diff === 0 ? `today at ${best.time}` : diff === 1 ? `tomorrow at ${best.time}` : `${days[best.start.getDay()]} at ${best.time}`;
+  outs.forEach((o) => (o.innerHTML = `<b>Next up:</b> ${best.name}, ${when}`));
+})();
+
+// ---------- Upcoming dates + announcements (data in js/updates.js) ----------
+(function () {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const parse = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
+  const fmt = (iso, opts) => parse(iso).toLocaleDateString("en-US", opts);
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  document.querySelectorAll("[data-upcoming]").forEach((box) => {
+    if (typeof UPCOMING === "undefined") return;
+    const max = Number(box.dataset.upcoming) || 4;
+    const items = UPCOMING.filter((e) => parse(e.date) >= today).sort((a, b) => parse(a.date) - parse(b.date)).slice(0, max);
+    if (!items.length) { box.hidden = true; return; }
+    const asList = box.tagName === "UL";
+    box.querySelectorAll(".date, li").forEach((n) => n.remove());
+    items.forEach((e) => {
+      const when = esc(e.label || fmt(e.date, { month: "short", day: "numeric" }));
+      const el = document.createElement(asList ? "li" : "div");
+      if (asList) {
+        el.innerHTML = `<time datetime="${esc(e.date)}">${when}</time><span><b>${esc(e.title)}</b>${e.note ? `. ${esc(e.note)}` : ""}</span>`;
+      } else {
+        el.className = "date";
+        el.innerHTML = `<time datetime="${esc(e.date)}">${when}</time><b>${esc(e.title)}</b>${e.note ? `<span>${esc(e.note)}</span>` : ""}`;
+      }
+      box.appendChild(el);
+    });
+  });
+
+  document.querySelectorAll("[data-announcements]").forEach((box) => {
+    if (typeof ANNOUNCEMENTS === "undefined") return;
+    const max = Number(box.dataset.announcements) || 99;
+    const items = ANNOUNCEMENTS.filter((a) => !a.until || parse(a.until) >= today).sort((a, b) => parse(b.posted) - parse(a.posted)).slice(0, max);
+    const section = box.closest("[data-announcements-section]") || box;
+    if (!items.length) { section.hidden = true; return; }
+    box.innerHTML = items.map((a) => `
+      <article class="notice">
+        <time datetime="${esc(a.posted)}">${fmt(a.posted, { month: "long", day: "numeric", year: "numeric" })}</time>
+        <h3>${esc(a.title)}</h3>
+        <p>${esc(a.body)}</p>
+        ${a.link ? `<a class="link" href="${esc(a.link)}">${esc(a.linkText || "Learn More")}</a>` : ""}
+      </article>`).join("");
+  });
+})();
+
+// ---------- Online visitor card ----------
+(function () {
+  const form = document.querySelector("[data-visitor-card]");
+  if (!form) return;
+  const status = form.querySelector("[data-status]");
+  const say = (msg, kind) => { status.textContent = msg; status.className = `form-status ${kind || ""}`; status.hidden = false; };
+  const setError = (field, msg) => {
+    const wrap = field.closest(".field");
+    const err = wrap && wrap.querySelector(".field-error");
+    field.setAttribute("aria-invalid", msg ? "true" : "false");
+    if (err) { err.textContent = msg || ""; err.hidden = !msg; }
+  };
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    status.hidden = true;
+    const f = form.elements;
+    let first = null;
+    const check = (field, msg) => { setError(field, msg); if (msg && !first) first = field; };
+    check(f.firstName, f.firstName.value.trim() ? "" : "Enter your first name.");
+    check(f.lastName, f.lastName.value.trim() ? "" : "Enter your last name.");
+    const email = f.email.value.trim(), phone = f.phone.value.trim();
+    const emailOk = !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    check(f.email, emailOk ? (email || phone ? "" : "Enter an email or a phone number so we can reach you.") : "Enter an email like name@example.com.");
+    check(f.phone, phone && phone.replace(/\D/g, "").length < 10 ? "Enter a 10-digit phone number." : "");
+    if (first) { first.focus(); say("Check the highlighted fields and send your card again.", "is-error"); return; }
+
+    if (!MV.visitorCardEndpoint) {
+      say("Online visitor cards aren\u2019t connected yet. Please call the church at 317-636-4964, or fill out a card with an usher on Sunday.", "is-error");
+      return;
+    }
+    const btn = form.querySelector("[type=submit]");
+    btn.disabled = true; btn.textContent = "Sending\u2026";
+    try {
+      const res = await fetch(MV.visitorCardEndpoint, { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } });
+      if (!res.ok) throw new Error(String(res.status));
+      form.reset();
+      say("Visitor card sent. Thank you! We look forward to welcoming you to The Mount.", "is-ok");
+    } catch (err) {
+      say("Your card didn\u2019t send. Check your internet connection and try again, or call 317-636-4964.", "is-error");
+    } finally {
+      btn.disabled = false; btn.textContent = "Send Visitor Card";
+    }
+  });
+})();
