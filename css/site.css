@@ -488,7 +488,7 @@ b, strong { font-weight: 700; }
 }
 
 /* Pastor photos */
-.pastors .is-current img { filter: none; }
+
 .side-photo { margin: 2.5rem 0 0; aspect-ratio: 4 / 5; max-width: 26rem; overflow: hidden; border-radius: var(--radius); background: var(--grey); }
 .side-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
 @media (max-width: 860px) { .side-photo { max-width: none; aspect-ratio: 1 / 1; } }
