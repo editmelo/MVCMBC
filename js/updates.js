@@ -31,7 +31,7 @@ const ANNOUNCEMENTS = [
     posted: "2026-12-21",
     title: "Visitor cards are now online",
     body: "Visiting soon, or visited recently? You can now fill out your visitor card online so the church family can welcome you.",
-    link: "visit.html#card",
+    link: "/visit#card",
     linkText: "Fill Out a Card",
   },
   {
@@ -49,7 +49,7 @@ const ANNOUNCEMENTS = [
     posted: "2026-12-18",
     title: "Our centennial is coming",
     body: "Mt. Vernon turns 100 in July 2027. Celebration details are coming soon.",
-    link: "our-story.html",
+    link: "/our-story",
     linkText: "Read Our Story",
   },
 ];

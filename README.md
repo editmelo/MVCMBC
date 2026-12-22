@@ -15,3 +15,5 @@ Static site for Mount Vernon Community Missionary Baptist Church, 709 North Belm
   This regenerates the `.html` pages in the site folder. Commit and push to publish.
 
 Designed by [Edit Me Lo](https://www.editmelo.com/).
+
+- **Preview locally:** run `python3 _src/serve.py` and open http://localhost:8000. Pages use clean URLs (`/our-story`, not `our-story.html`), which `vercel.json` turns on for the live site.
