@@ -2,3 +2,7 @@
 .preview/
 __pycache__/
 *.pyc
+
+# Original full-size uploads (web-sized copies are in images/)
+images/Dre *.JPG
+images/Mt. Vernon Logo.JPG
