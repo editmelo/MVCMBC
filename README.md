@@ -17,3 +17,5 @@ Static site for Mount Vernon Community Missionary Baptist Church, 709 North Belm
 Designed by [Edit Me Lo](https://www.editmelo.com/).
 
 - **Preview locally:** run `python3 _src/serve.py` and open http://localhost:8000. Pages use clean URLs (`/our-story`, not `our-story.html`), which `vercel.json` turns on for the live site.
+- **Recent services:** `api/recent-services.js` runs on Vercel and gives the home page the last two Sunday services from the church YouTube channel. No setup or API key needed.
+- **Forms:** the visitor card and assistance request forms send to the endpoints set at the top of `js/site.js` (`visitorCardEndpoint`, `assistanceEndpoint`). Until set, they ask people to call the church.

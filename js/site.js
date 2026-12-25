@@ -16,6 +16,9 @@
      other service that is streamed, for example Bible study:
      { day: 3, start: "18:25", end: "19:15" }
 
+   assistanceEndpoint: where assistance requests are sent. Works
+     the same way as visitorCardEndpoint below.
+
    visitorCardEndpoint: where online visitor cards are sent.
      Create a free form at formspree.io using the church's
      email address and paste its endpoint here, for example
@@ -31,6 +34,7 @@ const MV = {
     { day: 0, start: "09:55", end: "12:00" }, // Sunday worship
   ],
   visitorCardEndpoint: "",
+  assistanceEndpoint: "",
 };
 
 // Mobile navigation + dropdown menus
@@ -88,7 +92,34 @@ document.querySelectorAll("[data-year]").forEach((el) => (el.textContent = new D
   const metaHTML = meta ? meta.innerHTML : "";
   const btn = document.querySelector("[data-watch-btn]");
   const btnHTML = btn ? btn.textContent : "";
+  const recentBox = document.querySelector("[data-recent]");
+  let recent = null; // last Sunday services, loaded from /api/recent-services
   let mode = null;
+
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function showRecent(on) {
+    if (!recentBox) return;
+    recentBox.hidden = !on;
+    frame.hidden = on;
+  }
+  function renderRecent() {
+    recentBox.innerHTML = recent.map((v, i) => {
+      const date = new Date(v.sunday + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+      const label = i === 0 ? "Latest Service" : "Previous Service";
+      const title = v.title && v.title.length > 2 ? `<span class="service-title">${esc(v.title)}</span>` : "";
+      const thumb = `<img src="https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/hqdefault.jpg" alt="" loading="lazy"><span class="service-play" aria-hidden="true"></span>`;
+      const media = v.embeddable
+        ? `<button class="service-media" type="button" data-play="${esc(v.id)}" aria-label="Play the ${date} service">${thumb}</button>`
+        : `<a class="service-media" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener" aria-label="Watch the ${date} service on YouTube">${thumb}</a>`;
+      return `<figure class="service">${media}<figcaption><span class="kicker">${label}</span><b>${date}</b>${title}</figcaption></figure>`;
+    }).join("");
+    recentBox.querySelectorAll("[data-play]").forEach((b) => b.addEventListener("click", () => {
+      const wrap = document.createElement("div");
+      wrap.className = "service-media";
+      wrap.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(b.dataset.play)}?autoplay=1" title="Worship service" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+      b.replaceWith(wrap);
+    }));
+  }
 
   // Current day and minutes in Indianapolis, wherever the visitor is
   function indyNow() {
@@ -110,11 +141,19 @@ document.querySelectorAll("[data-year]").forEach((el) => (el.textContent = new D
 
   function render() {
     const live = isLive();
-    const next = live ? "live" : MV.sermonYouTubeId ? "sermon" : "poster";
+    const next = live ? "live" : MV.sermonYouTubeId ? "sermon" : recent && recent.length ? "recent" : "poster";
     if (next === mode) return;
     mode = next;
     document.documentElement.classList.toggle("is-live", live);
     if (!frame) return;
+    showRecent(next === "recent");
+    if (next === "recent") {
+      frame.innerHTML = poster;
+      if (title) title.innerHTML = titleHTML;
+      if (meta) meta.innerHTML = "Catch up on recent services<span>Live every Sunday at 10:00 AM</span>";
+      if (btn && MV.youtubeChannelUrl) { btn.href = MV.youtubeChannelUrl; btn.textContent = "More on YouTube"; }
+      return;
+    }
     if (live) {
       embed(`https://www.youtube.com/embed/live_stream?channel=${encodeURIComponent(MV.youtubeChannelId)}&autoplay=1&mute=1`, "Live worship service");
       if (title) title.innerHTML = '<span class="live-dot">Live</span> Worship <b>Live Now</b>';
@@ -144,6 +183,20 @@ document.querySelectorAll("[data-year]").forEach((el) => (el.textContent = new D
 
   render();
   setInterval(render, 60000);
+
+  // Load the last two Sunday services for the rest of the week
+  if (recentBox && !MV.sermonYouTubeId) {
+    fetch("/api/recent-services")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data || !data.services || !data.services.length) return;
+        recent = data.services;
+        renderRecent();
+        mode = null;
+        render();
+      })
+      .catch(() => {});
+  }
 })();
 
 // "Next up" line, computed from the weekly schedule
@@ -221,9 +274,9 @@ document.querySelectorAll("[data-year]").forEach((el) => (el.textContent = new D
   });
 })();
 
-// ---------- Online visitor card ----------
-(function () {
-  const form = document.querySelector("[data-visitor-card]");
+// ---------- Website forms (visitor card, assistance request) ----------
+// Each form posts to its endpoint in the settings at the top of this file.
+function wireForm(form, opts) {
   if (!form) return;
   const status = form.querySelector("[data-status]");
   const say = (msg, kind) => { status.textContent = msg; status.className = `form-status ${kind || ""}`; status.hidden = false; };
@@ -233,36 +286,60 @@ document.querySelectorAll("[data-year]").forEach((el) => (el.textContent = new D
     field.setAttribute("aria-invalid", msg ? "true" : "false");
     if (err) { err.textContent = msg || ""; err.hidden = !msg; }
   };
+  const btn = form.querySelector("[type=submit]");
+  const label = btn.textContent;
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     status.hidden = true;
-    const f = form.elements;
     let first = null;
     const check = (field, msg) => { setError(field, msg); if (msg && !first) first = field; };
+    opts.validate(form.elements, check);
+    if (first) { first.focus(); say(opts.fixMsg, "is-error"); return; }
+
+    if (!opts.endpoint) { say(opts.notConnected, "is-error"); return; }
+    btn.disabled = true; btn.textContent = "Sending\u2026";
+    try {
+      const res = await fetch(opts.endpoint, { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } });
+      if (!res.ok) throw new Error(String(res.status));
+      form.reset();
+      say(opts.sent, "is-ok");
+    } catch (err) {
+      say(opts.failed, "is-error");
+    } finally {
+      btn.disabled = false; btn.textContent = label;
+    }
+  });
+}
+const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+const validPhone = (v) => v.replace(/\D/g, "").length >= 10;
+
+wireForm(document.querySelector("[data-visitor-card]"), {
+  endpoint: MV.visitorCardEndpoint,
+  validate(f, check) {
     check(f.firstName, f.firstName.value.trim() ? "" : "Enter your first name.");
     check(f.lastName, f.lastName.value.trim() ? "" : "Enter your last name.");
     const email = f.email.value.trim(), phone = f.phone.value.trim();
-    const emailOk = !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-    check(f.email, emailOk ? (email || phone ? "" : "Enter an email or a phone number so we can reach you.") : "Enter an email like name@example.com.");
-    check(f.phone, phone && phone.replace(/\D/g, "").length < 10 ? "Enter a 10-digit phone number." : "");
-    if (first) { first.focus(); say("Check the highlighted fields and send your card again.", "is-error"); return; }
+    check(f.email, email && !validEmail(email) ? "Enter an email like name@example.com." : email || phone ? "" : "Enter an email or a phone number so we can reach you.");
+    check(f.phone, phone && !validPhone(phone) ? "Enter a 10-digit phone number." : "");
+  },
+  fixMsg: "Check the highlighted fields and send your card again.",
+  notConnected: "Online visitor cards aren\u2019t connected yet. Please call the church at 317-636-4964, or fill out a card with an usher on Sunday.",
+  sent: "Visitor card sent. Thank you! We look forward to welcoming you to The Mount.",
+  failed: "Your card didn\u2019t send. Check your internet connection and try again, or call 317-636-4964.",
+});
 
-    if (!MV.visitorCardEndpoint) {
-      say("Online visitor cards aren\u2019t connected yet. Please call the church at 317-636-4964, or fill out a card with an usher on Sunday.", "is-error");
-      return;
-    }
-    const btn = form.querySelector("[type=submit]");
-    btn.disabled = true; btn.textContent = "Sending\u2026";
-    try {
-      const res = await fetch(MV.visitorCardEndpoint, { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } });
-      if (!res.ok) throw new Error(String(res.status));
-      form.reset();
-      say("Visitor card sent. Thank you! We look forward to welcoming you to The Mount.", "is-ok");
-    } catch (err) {
-      say("Your card didn\u2019t send. Check your internet connection and try again, or call 317-636-4964.", "is-error");
-    } finally {
-      btn.disabled = false; btn.textContent = "Send Visitor Card";
-    }
-  });
-})();
+wireForm(document.querySelector("[data-assistance-form]"), {
+  endpoint: MV.assistanceEndpoint,
+  validate(f, check) {
+    check(f.name, f.name.value.trim() ? "" : "Enter your name.");
+    const phone = f.phone.value.trim();
+    check(f.phone, !phone ? "Enter a phone number so we can call you." : validPhone(phone) ? "" : "Enter a 10-digit phone number.");
+    const email = f.email.value.trim();
+    check(f.email, email && !validEmail(email) ? "Enter an email like name@example.com." : "");
+  },
+  fixMsg: "Check the highlighted fields and send your request again.",
+  notConnected: "Online requests aren\u2019t connected yet. Please call the church at 317-636-4964 and we\u2019ll help.",
+  sent: "Request sent. Someone from the church will call you soon. God bless you.",
+  failed: "Your request didn\u2019t send. Check your internet connection and try again, or call 317-636-4964.",
+});
