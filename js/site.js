@@ -15,7 +15,7 @@
 const MV = {
   sermonYouTubeId: "",
   sermonTitle: "",
-  youtubeChannelUrl: "",
+  youtubeChannelUrl: "https://www.youtube.com/@MountVernonCMBCIndy",
   visitorCardEndpoint: "",
 };
 

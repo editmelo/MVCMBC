@@ -30,6 +30,9 @@ PAGES = {
     "gather": ("Events & Prayer | Mt. Vernon Community M.B. Church",
                "Weekly worship, Bible study and Zoom prayer times, upcoming dates, and the Focused Fasting guide.",
                "connect"),
+    "give": ("Ways to Give | Mt. Vernon Community M.B. Church",
+             "Give online, with Givelify, Cash App ($mtvernonindy) or Zelle, or in person at Sunday worship.",
+             "give"),
 }
 
 layout = (SRC / "layout.html").read_text()
@@ -43,6 +46,7 @@ for name, (title, desc, current) in PAGES.items():
                   .replace("{{BODY}}", body.rstrip()))
     html = html.replace("{{CUR_home}}", ' aria-current="page"' if current == "home" else "")
     html = html.replace("{{CUR_visit}}", ' aria-current="page"' if current == "visit" else "")
+    html = html.replace("{{CUR_give}}", ' aria-current="page"' if current == "give" else "")
     for key in ("about", "connect", "ministries"):
         html = html.replace("{{CURB_%s}}" % key, ' data-current="true"' if current == key else "")
     (OUT / f"{name}.html").write_text(html)
