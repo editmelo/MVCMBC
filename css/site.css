@@ -521,3 +521,13 @@ a.connect-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba
 .site-footer .social a:hover { background: var(--white); color: var(--purple-dark); }
 .site-footer .social svg { width: 18px; height: 18px; }
 @media (max-width: 640px) { .site-footer .social { justify-content: center; } }
+
+/* Live stream */
+.live-dot { display: inline-flex; align-items: center; gap: .45rem; }
+.live-dot::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #e0245e; box-shadow: 0 0 0 0 rgba(224,36,94,.6); animation: live-pulse 1.6s infinite; }
+.title .live-dot { display: flex; justify-content: center; font-size: var(--t-xs); font-weight: 800; letter-spacing: .18em; color: #e0245e; margin-bottom: .75rem; }
+@keyframes live-pulse { 70% { box-shadow: 0 0 0 9px rgba(224,36,94,0); } 100% { box-shadow: 0 0 0 0 rgba(224,36,94,0); } }
+@media (prefers-reduced-motion: reduce) { .live-dot::before { animation: none; } }
+.nav-live { display: none; }
+.is-live .nav-live { display: block; }
+.nav .nav-live a { color: #e0245e; font-weight: 800; }

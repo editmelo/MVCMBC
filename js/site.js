@@ -6,6 +6,16 @@
      "Worship With Us" section on the home page becomes
      "Watch Latest Sermon" with the video embedded.
 
+   youtubeChannelId: the church's YouTube channel ID. During the
+     live windows below, the home page plays the channel's live
+     stream in place of the "This Sunday" poster, and a "Live Now"
+     button appears in the header on every page.
+
+   liveWindows: when the church usually streams, in Indianapolis
+     time. day: 0 = Sunday ... 6 = Saturday. Add a line for any
+     other service that is streamed, for example Bible study:
+     { day: 3, start: "18:25", end: "19:15" }
+
    visitorCardEndpoint: where online visitor cards are sent.
      Create a free form at formspree.io using the church's
      email address and paste its endpoint here, for example
@@ -16,6 +26,10 @@ const MV = {
   sermonYouTubeId: "",
   sermonTitle: "",
   youtubeChannelUrl: "https://www.youtube.com/@MountVernonCMBCIndy",
+  youtubeChannelId: "UCjvbAl6EtXH9dpkaDzGr08Q",
+  liveWindows: [
+    { day: 0, start: "09:55", end: "12:00" }, // Sunday worship
+  ],
   visitorCardEndpoint: "",
 };
 
@@ -63,17 +77,73 @@ const MV = {
 // Footer year
 document.querySelectorAll("[data-year]").forEach((el) => (el.textContent = new Date().getFullYear()));
 
-// Latest sermon (only when an ID is set above)
+// Live stream during service times, otherwise the latest sermon (if set) or the poster
 (function () {
+  const liveUrl = MV.youtubeChannelUrl ? MV.youtubeChannelUrl.replace(/\/$/, "") + "/live" : "";
   const frame = document.querySelector("[data-watch]");
-  if (!frame || !MV.sermonYouTubeId) return;
-  frame.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(MV.sermonYouTubeId)}" title="Latest sermon" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
+  const poster = frame ? frame.innerHTML : "";
   const title = document.querySelector("[data-watch-title]");
-  if (title) title.innerHTML = "Watch <b>Latest Sermon</b>";
+  const titleHTML = title ? title.innerHTML : "";
   const meta = document.querySelector("[data-watch-meta]");
-  if (meta && MV.sermonTitle) meta.innerHTML = `Sermon: ${MV.sermonTitle}<span>Mt. Vernon Community M.B. Church</span>`;
+  const metaHTML = meta ? meta.innerHTML : "";
   const btn = document.querySelector("[data-watch-btn]");
-  if (btn && MV.youtubeChannelUrl) { btn.href = MV.youtubeChannelUrl; btn.textContent = "Watch More on YouTube"; }
+  const btnHTML = btn ? btn.textContent : "";
+  let mode = null;
+
+  // Current day and minutes in Indianapolis, wherever the visitor is
+  function indyNow() {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Indiana/Indianapolis", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+    const get = (t) => parts.find((p) => p.type === t).value;
+    const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
+    return { day, mins: Number(get("hour")) * 60 + Number(get("minute")) };
+  }
+  const toMins = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+  function isLive() {
+    if (!MV.youtubeChannelId) return false;
+    const now = indyNow();
+    return (MV.liveWindows || []).some((w) => w.day === now.day && now.mins >= toMins(w.start) && now.mins < toMins(w.end));
+  }
+
+  function embed(src, label) {
+    frame.innerHTML = `<iframe src="${src}" title="${label}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+  }
+
+  function render() {
+    const live = isLive();
+    const next = live ? "live" : MV.sermonYouTubeId ? "sermon" : "poster";
+    if (next === mode) return;
+    mode = next;
+    document.documentElement.classList.toggle("is-live", live);
+    if (!frame) return;
+    if (live) {
+      embed(`https://www.youtube.com/embed/live_stream?channel=${encodeURIComponent(MV.youtubeChannelId)}&autoplay=1&mute=1`, "Live worship service");
+      if (title) title.innerHTML = '<span class="live-dot">Live</span> Worship <b>Live Now</b>';
+      if (meta) meta.innerHTML = "Streaming from 709 North Belmont<span>Tap the video to turn on sound</span>";
+      if (btn && liveUrl) { btn.href = liveUrl; btn.textContent = "Watch Live on YouTube"; }
+    } else if (next === "sermon") {
+      embed(`https://www.youtube-nocookie.com/embed/${encodeURIComponent(MV.sermonYouTubeId)}`, "Latest sermon");
+      if (title) title.innerHTML = "Watch <b>Latest Sermon</b>";
+      if (meta && MV.sermonTitle) meta.innerHTML = `Sermon: ${MV.sermonTitle}<span>Mt. Vernon Community M.B. Church</span>`;
+      if (btn && MV.youtubeChannelUrl) { btn.href = MV.youtubeChannelUrl; btn.textContent = "Watch More on YouTube"; }
+    } else {
+      frame.innerHTML = poster;
+      if (title) title.innerHTML = titleHTML;
+      if (meta) meta.innerHTML = metaHTML;
+      if (btn && MV.youtubeChannelUrl) { btn.href = MV.youtubeChannelUrl; btn.textContent = btnHTML; }
+    }
+  }
+
+  // "Live Now" button in the header, shown only during live windows (CSS)
+  const navCta = document.querySelector(".nav-cta");
+  if (navCta && liveUrl) {
+    const li = document.createElement("li");
+    li.className = "nav-live";
+    li.innerHTML = `<a href="${frame ? "#watch" : "/#watch"}"><span class="live-dot" aria-hidden="true"></span>Live Now</a>`;
+    navCta.before(li);
+  }
+
+  render();
+  setInterval(render, 60000);
 })();
 
 // "Next up" line, computed from the weekly schedule
